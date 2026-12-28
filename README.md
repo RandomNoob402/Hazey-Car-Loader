@@ -28,13 +28,13 @@ More help is in [README.txt](README.txt).
 
 | Car | Version | Replaces | Spawn name | Download |
 |---|---|---|---|---|
-| ABT Audi RS7-R | 1.1 | Obey Animus | `animus` | [Download (22 MB)](https://github.com/RandomNoob402/Hazey-Car-Loader/raw/main/cars/ABT%20Audi%20RS7-R%20%28by%20hazey%29.zip) |
-| Audi RS5 Coupe | 1.1 | Obey 8F Drafter | `drafter` | [Download (20 MB)](https://github.com/RandomNoob402/Hazey-Car-Loader/raw/main/cars/Audi%20RS5%20Coupe%20%28by%20hazey%29.zip) |
-| BMW M3 CS Touring | 1.2 | Jugular | `jugular` | [Download (22 MB)](https://github.com/RandomNoob402/Hazey-Car-Loader/raw/main/cars/BMW%20M3%20CS%20Touring%20%28by%20hazey%29.zip) |
-| BMW M5 E39 | 1.1 | Karin Feroci | `feroci` | [Download (19 MB)](https://github.com/RandomNoob402/Hazey-Car-Loader/raw/main/cars/BMW%20M5%20E39%20%28by%20hazey%29.zip) |
-| Mercedes-AMG S65 W222 | 1.2 | Benefactor Schafter V12 | `schafter3` | [Download (21 MB)](https://github.com/RandomNoob402/Hazey-Car-Loader/raw/main/cars/Mercedes-AMG%20S65%20W222%20%28by%20hazey%29.zip) |
-| Porsche 911 GT3 RS | 1.2 | Pfister Comet S2 | `comet7` | [Download (18 MB)](https://github.com/RandomNoob402/Hazey-Car-Loader/raw/main/cars/Porsche%20911%20GT3%20RS%20%28by%20hazey%29.zip) |
-| Volkswagen Golf R | 1.3 | Declasse Akane | `akane` | [Download (18 MB)](https://github.com/RandomNoob402/Hazey-Car-Loader/raw/main/cars/Volkswagen%20Golf%20R%20%28by%20hazey%29.zip) |
+| ABT Audi RS7-R | 1.2 | Obey Animus | `animus` | [Download (22 MB)](https://github.com/RandomNoob402/Hazey-Car-Loader/raw/main/cars/ABT%20Audi%20RS7-R%20%28by%20hazey%29.zip) |
+| Audi RS5 Coupe | 1.2 | Obey 8F Drafter | `drafter` | [Download (20 MB)](https://github.com/RandomNoob402/Hazey-Car-Loader/raw/main/cars/Audi%20RS5%20Coupe%20%28by%20hazey%29.zip) |
+| BMW M3 CS Touring | 1.3 | Jugular | `jugular` | [Download (22 MB)](https://github.com/RandomNoob402/Hazey-Car-Loader/raw/main/cars/BMW%20M3%20CS%20Touring%20%28by%20hazey%29.zip) |
+| BMW M5 E39 | 1.2 | Karin Feroci | `feroci` | [Download (19 MB)](https://github.com/RandomNoob402/Hazey-Car-Loader/raw/main/cars/BMW%20M5%20E39%20%28by%20hazey%29.zip) |
+| Mercedes-AMG S65 W222 | 1.3 | Benefactor Schafter V12 | `schafter3` | [Download (21 MB)](https://github.com/RandomNoob402/Hazey-Car-Loader/raw/main/cars/Mercedes-AMG%20S65%20W222%20%28by%20hazey%29.zip) |
+| Porsche 911 GT3 RS | 1.3 | Pfister Comet S2 | `comet7` | [Download (18 MB)](https://github.com/RandomNoob402/Hazey-Car-Loader/raw/main/cars/Porsche%20911%20GT3%20RS%20%28by%20hazey%29.zip) |
+| Volkswagen Golf R | 1.4 | Declasse Akane | `akane` | [Download (18 MB)](https://github.com/RandomNoob402/Hazey-Car-Loader/raw/main/cars/Volkswagen%20Golf%20R%20%28by%20hazey%29.zip) |
 
 It only works with cars made by hazey. The credits of the 3D models are in the README inside each zip.
 
