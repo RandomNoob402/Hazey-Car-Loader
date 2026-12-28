@@ -4,7 +4,7 @@ Turn my cars on and off with one click. For PC, game version 1.0.2.1.
 
 ![Hazey Car Loader](screenshot.png)
 
-This is only the loader. The cars are separate downloads on my mod page.
+The loader and all my cars are on this page. Download only the cars you want.
 
 ## What it does
 
@@ -16,8 +16,8 @@ This is only the loader. The cars are separate downloads on my mod page.
 
 ## How to use
 
-1. Download the zip from **Releases** and unzip it
-2. Put the car zips in the `cars` folder, no need to unzip them
+1. Download [Hazey Car Loader](https://github.com/RandomNoob402/Hazey-Car-Loader/raw/main/Hazey%20Car%20Loader%20%28by%20hazey%29.zip) and unzip it
+2. Download the cars you want from the list below and put the zips in the `cars` folder, no need to unzip them
 3. Close the game and the launcher
 4. Open `Hazey Car Loader.cmd` and pick your game folder (the one with `levels.rpf`)
 5. Click OFF next to a car to turn it on
@@ -26,17 +26,19 @@ More help is in [README.txt](README.txt).
 
 ## Supported cars
 
-| Car | Replaces | Spawn name |
-|---|---|---|
-| ABT Audi RS7-R | Obey Animus | `animus` |
-| Audi RS5 Coupe | Obey 8F Drafter | `drafter` |
-| BMW M3 CS Touring | Jugular | `jugular` |
-| BMW M5 E39 | Karin Feroci | `feroci` |
-| Mercedes-AMG S65 W222 | Benefactor Schafter V12 | `schafter3` |
-| Porsche 911 GT3 RS | Pfister Comet S2 | `comet7` |
-| Volkswagen Golf R | Declasse Akane | `akane` |
+| Car | Version | Replaces | Spawn name | Download |
+|---|---|---|---|---|
+| ABT Audi RS7-R | 1.1 | Obey Animus | `animus` | [Download (22 MB)](https://github.com/RandomNoob402/Hazey-Car-Loader/raw/main/cars/ABT%20Audi%20RS7-R%20%28by%20hazey%29.zip) |
+| Audi RS5 Coupe | 1.1 | Obey 8F Drafter | `drafter` | [Download (20 MB)](https://github.com/RandomNoob402/Hazey-Car-Loader/raw/main/cars/Audi%20RS5%20Coupe%20%28by%20hazey%29.zip) |
+| BMW M3 CS Touring | 1.2 | Jugular | `jugular` | [Download (22 MB)](https://github.com/RandomNoob402/Hazey-Car-Loader/raw/main/cars/BMW%20M3%20CS%20Touring%20%28by%20hazey%29.zip) |
+| BMW M5 E39 | 1.1 | Karin Feroci | `feroci` | [Download (19 MB)](https://github.com/RandomNoob402/Hazey-Car-Loader/raw/main/cars/BMW%20M5%20E39%20%28by%20hazey%29.zip) |
+| Mercedes-AMG S65 W222 | 1.2 | Benefactor Schafter V12 | `schafter3` | [Download (21 MB)](https://github.com/RandomNoob402/Hazey-Car-Loader/raw/main/cars/Mercedes-AMG%20S65%20W222%20%28by%20hazey%29.zip) |
+| Porsche 911 GT3 RS | 1.2 | Pfister Comet S2 | `comet7` | [Download (18 MB)](https://github.com/RandomNoob402/Hazey-Car-Loader/raw/main/cars/Porsche%20911%20GT3%20RS%20%28by%20hazey%29.zip) |
+| Volkswagen Golf R | 1.3 | Declasse Akane | `akane` | [Download (18 MB)](https://github.com/RandomNoob402/Hazey-Car-Loader/raw/main/cars/Volkswagen%20Golf%20R%20%28by%20hazey%29.zip) |
 
-It only works with cars made by hazey.
+It only works with cars made by hazey. The credits of the 3D models are in the README inside each zip.
+
+Using Real Florida Overhaul? Untick "Car badges" in its installer (Customize parts), otherwise it overwrites the S65, M5, RS5, RS7-R and M3 Touring.
 
 ## Is it safe?
 
