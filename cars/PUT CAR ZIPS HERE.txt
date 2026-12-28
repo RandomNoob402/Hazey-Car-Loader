@@ -1,0 +1,2 @@
+Put the car zips made by hazey in this folder. You do not need to unzip them.
+Then open "Hazey Car Loader.cmd".

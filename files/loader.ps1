@@ -1,0 +1,176 @@
+﻿# Hazey Car Loader 1.3, made by hazey. Turns cars on and off in game version 1.0.2.1.
+# It only changes files in your game folder: three game files, plus its own folder "Hazey Car Loader data" for the backup.
+# Outside of that it only reads the cars you give it the old car folder you pick to uninstall, and the backup in folders named after those cars next to the app, and it remembers your game folder in game-folder.txt next to this script.
+# It does not use the internet.
+param([ValidateSet('Window','List','Set','Restore','Add','OldBackup','Update','Uninstall')][string]$Do='Window',[string]$GameFolder='',[string[]]$Cars=@(),[string]$File='')
+$ErrorActionPreference='Stop'
+$here=$PSScriptRoot; $top=Split-Path $here -Parent; $note=Join-Path $here 'game-folder.txt'
+$names='levels.rpf','packs.rpf','data\ttdb\vehicles\ttdb_vehicles.ttpf'; $sizes=76155065056,4798213264,195418624
+$sha=[Security.Cryptography.SHA256]::Create(); $script:Game=$null; $script:List=@(); $script:Need=$null; $script:Hint=''
+$lights=74051023232,73902762624,73902819280,74050979856,72323080192,72477467168 # light dots in levels.rpf: other mods can change these too, and the cars also work without them
+function Hash([byte[]]$b){ [BitConverter]::ToString($sha.ComputeHash($b)) }
+
+# ---- game folder
+function IsGame($p){ (Test-Path -LiteralPath (Join-Path $p $names[0])) -and (Test-Path -LiteralPath (Join-Path $p $names[1])) }
+function SetGame($p){
+  $g=@($p,(Join-Path $p 'game')) | Where-Object { IsGame $_ } | Select-Object -First 1
+  if(!$g){ throw 'There is no levels.rpf and packs.rpf in this folder. Pick your game folder.' }
+  $script:Game=[IO.Path]::GetFullPath($g).TrimEnd('\'); CheckVersion; [IO.File]::WriteAllText($note,$script:Game) }
+function NoLink($p){ if((Test-Path -LiteralPath $p) -and ([IO.File]::GetAttributes($p) -band [IO.FileAttributes]::ReparsePoint)){ throw "This is a link to another place, so it is not touched: $p" } }
+function CheckVersion{ if(!$script:Game){ throw 'Pick your game folder first.' }; if(!(IsGame $script:Game)){ throw "The game folder is not there any more: $($script:Game)" }
+  for($i=0;$i -lt 3;$i++){ $f=Join-Path $script:Game $names[$i]; NoLink $f; if(!(Test-Path -LiteralPath $f) -or (Get-Item -LiteralPath $f).Length -ne $sizes[$i]){ throw 'Your game files are not version 1.0.2.1. These cars only work with that version. Nothing was changed.' } } }
+function DataFolder{ $d=Join-Path $script:Game 'Hazey Car Loader data'; NoLink $d; if(!(Test-Path -LiteralPath $d)){ try{ $null=[IO.Directory]::CreateDirectory($d) }catch{ throw 'Windows does not allow changes in your game folder. Right-click "Hazey Car Loader.cmd" and choose Run as administrator.' } }; $d }
+function Halfway{ $script:Game -and (Test-Path -LiteralPath (Join-Path $script:Game 'Hazey Car Loader data\busy.txt')) }
+function GameRuns{ [bool](Get-Process -Name loserways,vodka,larp,game_scarlett_master -ErrorAction SilentlyContinue) }
+
+# ---- cars
+function ReadCar($f){
+  $s=[IO.File]::OpenRead($f)
+  try{
+    $bad='This is not a car for this app, or the file is damaged. Download it again.'; if($s.Length -lt 100){ throw $bad }
+    $s.Position=$s.Length-32; $e=New-Object byte[] 32; $null=$s.Read($e,0,32); $s.Position=0; $all=New-Object byte[] ($s.Length-32); $n=0; while($n -lt $all.Length){ $n+=$s.Read($all,$n,$all.Length-$n) }
+    $id=Hash $all; if($id -ne [BitConverter]::ToString($e)){ throw $bad }
+    $r=New-Object IO.BinaryReader((New-Object IO.MemoryStream(,$all))); if([Text.Encoding]::ASCII.GetString($r.ReadBytes(8)) -ne 'AUTOPAK1'){ throw $bad }
+    $t={ [Text.Encoding]::UTF8.GetString($r.ReadBytes($r.ReadInt32())) }; $c=[pscustomobject]@{Id=$id.Replace('-','').Substring(0,16);Name=(& $t);Auto=(& $t);Spawn=(& $t);File=$f;Folder=(Split-Path $f -Parent);Time=[IO.File]::GetLastWriteTimeUtc($f);State='off';Parts=$null;Newer=$null}
+    $map=@(); $n=$r.ReadInt32(); for($i=0;$i -lt $n;$i++){ $q=& $t; $z=$r.ReadInt64(); $k=[Array]::IndexOf($names,$q.ToLowerInvariant()); if($k -lt 0){ throw "This car wants to change a file that is not allowed: $q" }; if($sizes[$k] -ne $z){ throw 'This car is made for another game version.' }; $map+=$k }
+    $l=New-Object Collections.ArrayList; $n=$r.ReadInt32()
+    for($i=0;$i -lt $n;$i++){ $k=$map[$r.ReadInt32()]; $o=$r.ReadInt64(); $z=$r.ReadInt32(); $u=[BitConverter]::ToString($r.ReadBytes(32)); $w=[BitConverter]::ToString($r.ReadBytes(32)); $p=$r.BaseStream.Position
+      if($null -eq $k -or $z -lt 1 -or $o -lt 0 -or $o+$z -gt $sizes[$k] -or $p+$z -gt $all.Length){ throw $bad }; $null=$l.Add([pscustomobject]@{Key="$k|$o|$z";F=$k;At=$o;Size=$z;Old=$u;New=$w;Pos=$p}); $r.BaseStream.Position=$p+$z }
+    if($r.BaseStream.Position -ne $all.Length){ throw $bad }; $c.Parts=$l; $c } finally { $s.Close() } }
+function Part($file,$pos,$size,$hash){ $s=[IO.File]::OpenRead($file); try{ $s.Position=$pos; $b=New-Object byte[] $size; $n=0; while($n -lt $size){ $k=$s.Read($b,$n,$size-$n); if($k -le 0){ throw 'File is too short.' }; $n+=$k } } finally { $s.Close() }; if((Hash $b) -ne $hash){ throw "This file is damaged: $file. Nothing was changed." }; ,$b }
+function ReadShared{ # blocks that two cars share, already combined (light dots of the S65 and the M5 E39)
+  $r=New-Object IO.BinaryReader([IO.File]::OpenRead((Join-Path $here 'shared.dat')))
+  try{ $null=$r.ReadBytes(8); $n=$r.ReadInt32(); for($i=0;$i -lt $n;$i++){ $f=$r.ReadInt32();$o=$r.ReadInt64();$z=$r.ReadInt32();$c=$r.ReadInt32(); $from=@(for($j=0;$j -lt $c;$j++){ [BitConverter]::ToString($r.ReadBytes(32)) }); $h=[BitConverter]::ToString($r.ReadBytes(32)); $d=$r.ReadBytes($z); if((Hash $d) -ne $h){ throw 'The app is damaged. Download it again.' }; [pscustomobject]@{Key="$f|$o|$z";From=(($from|Sort-Object) -join '+');New=$h;Data=$d} } } finally { $r.Close() } }
+$script:Shared=@(ReadShared); $script:Known=@{}
+function Loose($p){ $p.F -eq 0 -and $p.At -in $lights }
+function ReadGame($part,$open){ $s=$open[$part.F]; $b=New-Object byte[] $part.Size; $s.Position=$part.At; $n=0; while($n -lt $part.Size){ $k=$s.Read($b,$n,$part.Size-$n); if($k -le 0){ throw 'Could not read the whole game file.' }; $n+=$k }; ,$b }
+function OpenGame([bool]$write){
+  $open=@{}; try{ for($i=0;$i -lt 3;$i++){ $f=Join-Path $script:Game $names[$i]; $open[$i]=if($write){ [IO.File]::Open($f,'Open','ReadWrite','None') }else{ [IO.File]::Open($f,'Open','Read','ReadWrite') } }; $open }
+  catch{ foreach($s in $open.Values){ $s.Close() }; if($_.Exception.GetBaseException() -is [UnauthorizedAccessException]){ throw 'Windows does not allow changes in your game folder. Right-click "Hazey Car Loader.cmd" and choose Run as administrator.' }; throw 'A game file is still in use. Close the game and the launcher completely.' } }
+# Cars that someone put in the "cars" folder, as a zip or unzipped. Each one is copied once to the app's own folder in the game folder.
+function ImportCars{
+  $script:Bad=@(); $dir=Join-Path $top 'cars'; if(!$script:Game -or !(Test-Path -LiteralPath $dir)){ return }
+  $all=@(Get-ChildItem -LiteralPath $dir -Filter *.zip -File)+@(Get-ChildItem -LiteralPath $dir -Directory | Where-Object { !(Test-Path -LiteralPath (Join-Path $_.FullName 'car.dat')) } | ForEach-Object { Get-ChildItem -LiteralPath $_.FullName -Filter car.dat -File -Recurse -Depth 3 })
+  $own=Join-Path (Split-Path $top -Parent) 'files\car.dat'; if(Test-Path -LiteralPath $own){ $all+=Get-Item -LiteralPath $own } # this app came inside the zip of one car: show that car
+  if(!$all){ return }
+  $log=Join-Path $script:Game 'Hazey Car Loader data\seen.txt'; $seen=@(if(Test-Path -LiteralPath $log){ [IO.File]::ReadAllLines($log) })
+  foreach($f in $all){ $key="$($f.FullName)|$($f.Length)|$($f.LastWriteTimeUtc.Ticks)"; if($key -in $seen){ continue }
+    $src=if($f.Extension -eq '.zip'){ $f.FullName }elseif($f.Directory.Name -eq 'files'){ $f.Directory.Parent.FullName }else{ $f.DirectoryName }
+    try{ try{ $null=AddCar $src }catch{ if($_.Exception.Message -notlike '*already in the list*'){ throw } }; [IO.File]::AppendAllText((Join-Path (DataFolder) 'seen.txt'),"$key`r`n") }catch{ $script:Bad+="$(if($f.Extension -eq '.zip'){$f.Name}else{Split-Path $src -Leaf}): $($_.Exception.Message)" } } }
+# Reads the cars and what is really in the game right now. Writes nothing in the game files.
+function Refresh($open){
+  if(!$open){ ImportCars }
+  $dirs=@(Join-Path $top 'cars'); if($script:Game){ $dirs+=Join-Path $script:Game 'Hazey Car Loader data\cars' }; $found=@{}; $script:Skipped=@($script:Bad)
+  foreach($d in $dirs){ if(Test-Path -LiteralPath $d){ foreach($m in Get-ChildItem -LiteralPath $d -Directory){ $f=Join-Path $m.FullName 'car.dat'; if(!(Test-Path -LiteralPath $f)){ continue }
+    try{ $t="$f|$((Get-Item -LiteralPath $f).LastWriteTimeUtc.Ticks)"; if(!$script:Known[$t]){ $script:Known[$t]=ReadCar $f }; $c=$script:Known[$t]; if(!$found[$c.Id]){ $found[$c.Id]=$c } }catch{ $script:Skipped+="$($m.Name): $($_.Exception.Message)" } } } }
+  $script:Now=@{}; $script:AllCars=@($found.Values); $own=!$open
+  if($script:Game -and $found.Count){ if($own){ CheckVersion; $open=OpenGame $false }; try{ foreach($c in $script:AllCars){ foreach($p in $c.Parts){ if(!$script:Now[$p.Key]){ $script:Now[$p.Key]=Hash (ReadGame $p $open) } } } } finally { if($own){ foreach($s in $open.Values){ $s.Close() } } } }
+  $script:Ours=@{}; foreach($c in $script:AllCars){ foreach($p in $c.Parts){ $script:Ours[$p.Key+$p.New]=1; $script:Ours[$p.Key+$p.Old]=1 } }; foreach($j in $script:Shared){ $script:Ours[$j.Key+$j.New]=1 }
+  foreach($c in $script:AllCars){ $on=0;$off=0;$odd=0;$ver=0; if($script:Game){ foreach($p in $c.Parts){ if(Loose $p){ continue }; $h=$script:Now[$p.Key]; if($h -eq $p.Old){ $off++ } elseif($h -eq $p.New -or @($script:Shared | Where-Object { $_.Key -eq $p.Key -and $_.New -eq $h -and $_.From.Contains($p.New) }).Count){ $on++ } elseif(!$script:Ours[$p.Key+$h]){ $odd++ }else{ $ver++ } } }
+    $all=$on+$off+$odd+$ver; $c.State=if(!$script:Game -or $off -eq $all){'off'}elseif($on -eq $all){'on'}elseif($on -gt $all/2 -and $odd -lt 5){'part'}elseif($odd){'other'}else{'off'} }
+  # two versions of a car share many blocks: if one is completely in the game, the other one is off
+  foreach($c in $script:AllCars){ if($c.State -eq 'part' -and @($script:AllCars | Where-Object { $_.Spawn -eq $c.Spawn -and $_.State -eq 'on' }).Count){ $c.State='off' } }
+  $script:List=@($script:AllCars | Group-Object { $_.Name+'|'+$_.Spawn } | ForEach-Object { $x=@($_.Group | Where-Object { $_.State -in 'on','part' }); if($x){ $x | Sort-Object State | Select-Object -First 1 }else{ $_.Group | Sort-Object Time -Descending | Select-Object -First 1 } } | Sort-Object Name)
+  # an older version of a car is on and a newer one was added: the window offers the update
+  foreach($c in $script:AllCars){ $c.Newer=$null }; foreach($c in $script:List){ if($c.State -in 'on','part'){ $c.Newer=$script:AllCars | Where-Object { $_.Id -ne $c.Id -and $_.Name -eq $c.Name -and $_.Spawn -eq $c.Spawn -and $_.State -notin 'on','part' -and $_.Time -gt $c.Time } | Sort-Object Time -Descending | Select-Object -First 1 } } }
+
+# ---- changes. The backup is made and checked first, everything written is read back.
+function BackupFile($c){ Join-Path (DataFolder) "backup\$($c.Id).dat" }
+function Original($part,$open){ # the original bytes of one part: from the game if it is still original there, otherwise from a backup
+  if($script:Now[$part.Key] -eq $part.Old){ return ,(ReadGame $part $open) }
+  foreach($c in $script:AllCars){ $b=BackupFile $c; if(Test-Path -LiteralPath $b){ $at=0; foreach($p in $c.Parts){ if($p.Key -eq $part.Key -and $p.Old -eq $part.Old){ if(!(Loose $p)){ return ,(Part $b $at $p.Size $p.Old) }; try{ return ,(Part $b $at $p.Size $p.Old) }catch{} }; $at+=$p.Size } } }
+  return $null }
+# The backup that a car's own installer made is in the folder the car was installed from. It is checked and copied to the app's own backup.
+function OldBackup($c,$dir,[string]$file){
+  $b=BackupFile $c; $null=[IO.Directory]::CreateDirectory((Split-Path $b -Parent))
+  $where=if($file){ @($file) }else{ foreach($k in @($dir,(Join-Path $dir 'backup'),(Join-Path $dir "$($c.Name -replace '^2025 ','')\backup"))){ Join-Path $k 'originals.dat' } }
+  foreach($f in $where){ if(!(Test-Path -LiteralPath $f)){ continue }
+    $size=[long]0; foreach($p in $c.Parts){ $size+=$p.Size }; $all=[IO.File]::ReadAllBytes($f)
+    if($all.Length -ne $size+12 -or [Text.Encoding]::ASCII.GetString($all,0,8) -ne 'AUTOBAK1' -or [BitConverter]::ToInt32($all,8) -ne $c.Parts.Count){ throw "The backup in that folder does not belong to the $($c.Name), or it is another version. Nothing was changed." }
+    $w=[IO.File]::Create("$b.new"); try{ $w.Write($all,12,$size); $w.Flush($true) } finally { $w.Close() }
+    $at=0; foreach($p in $c.Parts){ if(Loose $p){ try{ $null=Part "$b.new" $at $p.Size $p.Old }catch{} }else{ $null=Part "$b.new" $at $p.Size $p.Old }; $at+=$p.Size }
+    if(Test-Path -LiteralPath $b){ [IO.File]::Delete($b) }; [IO.File]::Move("$b.new",$b); $script:Need=$null; return }
+  throw 'There is no backup in that folder. Pick the folder you installed this car from. Nothing was changed.' }
+# Looks for that backup without asking: in the cars folder and in folders with the name of the car next to this app. Other folders are not opened.
+function FindBackup($c){
+  $n=$c.Name -replace '^2025 ',''; $l=@(Join-Path (Split-Path $top -Parent) 'backup\originals.dat'); $o=$top+'\cars'
+  for($i=0;$i -lt 4 -and $o;$i++){ foreach($x in '',' (by hazey)',' (by hazey) (1)',' (by hazey) (2)'){ $l+="$o\$n$x\backup\originals.dat"; $l+="$o\$n$x\$n\backup\originals.dat" }; $o=if($i){ Split-Path $o -Parent }else{ Split-Path $top -Parent } }
+  foreach($f in $l){ if(Test-Path -LiteralPath $f){ try{ OldBackup $c '' $f; return }catch{} } } }
+function NoBackup($c){ $script:Need=$c; throw "$($c.Name) was put in your game by its own installer, so the backup is in the folder you installed it from. Pick that folder, or run `"2 Uninstall`" in it. Nothing was changed." }
+function Change([string[]]$ids){
+  $script:Need=$null; $script:Hint=''
+  if(GameRuns){ throw 'Close the game and the launcher first. Nothing was changed.' }; CheckVersion; if(Halfway){ throw 'The last change stopped halfway. Click Restore first.' }
+  $open=OpenGame $true
+  try{
+    Refresh $open; $want=@($script:AllCars | Where-Object { $_.Id -in $ids }); $had=@($script:AllCars | Where-Object { $_.State -in 'on','part' })
+    foreach($c in @($had)+@($want | Where-Object { $_.State -in 'on','part' })){ if(!(Test-Path -LiteralPath (BackupFile $c))){ FindBackup $c } }
+    $twice=@($want | Group-Object Spawn | Where-Object { $_.Count -gt 1 }); if($twice){ throw "$(($twice[0].Group | ForEach-Object Name) -join ' and ') replace the same car. Turn one of them off." }
+    $goal=@{}; foreach($c in $want){ foreach($p in $c.Parts){ if(!$goal[$p.Key]){ $goal[$p.Key]=@{Part=$p;New=@();Cars=@()} }; if($p.New -notin $goal[$p.Key].New){ $goal[$p.Key].New+=$p.New }; $goal[$p.Key].Cars+=$c } }
+    foreach($g in $goal.Values){ if($g.New.Count -gt 1){ $k=($g.New | Sort-Object) -join '+'; $j=$script:Shared | Where-Object { $_.Key -eq $g.Part.Key -and $_.From -eq $k } | Select-Object -First 1; if(!$j){ throw "$(($g.Cars | ForEach-Object Name) -join ' and ') cannot be used together." }; $g.End=$j.New; $g.Data=$j.Data }else{ $g.End=$g.New[0] } }
+    $todo=New-Object Collections.ArrayList; $other="was changed by something else: another mod, or an older version of this car. Did you use `"1 Install`" before? Then click `"Uninstall old car...`" and pick that OLD folder. Nothing was changed."
+    foreach($c in $want){ foreach($p in $c.Parts){ if(!$script:Ours[$p.Key+$script:Now[$p.Key]]){ if(!(Loose $p)){ throw "The $($c.Auto) $other" }; $goal[$p.Key].Done=$true; $script:Hint='Another mod already changed the light dots, so that part was left alone. The car works, but you may see a few loose dots near the lamps.' } } }
+    foreach($c in $had){ foreach($p in $c.Parts){ if($goal[$p.Key]){ continue }; $h=$script:Now[$p.Key]; if($h -eq $p.Old){ continue }; if(!$script:Ours[$p.Key+$h]){ if(Loose $p){ continue }; throw "The $($c.Auto) $other" }
+      $d=Original $p $open; if($null -eq $d){ NoBackup $c }; $null=$todo.Add(@{Part=$p;End=$p.Old;Data=$d}); $goal[$p.Key]=@{Done=$true} } }
+    # backup and a copy of each car that goes on
+    foreach($c in $want){ $b=BackupFile $c; $null=[IO.Directory]::CreateDirectory((Split-Path $b -Parent)); $ok=$false; if(Test-Path -LiteralPath $b){ try{ $at=0; foreach($p in $c.Parts){ $null=Part $b $at $p.Size $p.Old; $at+=$p.Size }; $ok=$true }catch{} }
+      if(!$ok){ $w=[IO.File]::Create("$b.new"); try{ foreach($p in $c.Parts){ $d=Original $p $open; if($null -eq $d){ if(!(Loose $p)){ NoBackup $c }; $goal[$p.Key].Done=$true; $d=New-Object byte[] $p.Size }; $w.Write($d,0,$p.Size) }; $w.Flush($true) } finally { $w.Close() }
+        $at=0; foreach($p in $c.Parts){ if(!((Loose $p) -and $goal[$p.Key].Done)){ $null=Part "$b.new" $at $p.Size $p.Old }; $at+=$p.Size }; if(Test-Path -LiteralPath $b){ [IO.File]::Delete($b) }; [IO.File]::Move("$b.new",$b) }
+      KeepCar $c }
+    foreach($c in $want){ foreach($p in $c.Parts){ $g=$goal[$p.Key]; if($g.Done -or $script:Now[$p.Key] -eq $g.End){ continue }; if(!$g.Data){ $g.Data=Part $c.File $p.Pos $p.Size $p.New }; $null=$todo.Add(@{Part=$p;End=$g.End;Data=$g.Data}); $g.Done=$true } }
+    WriteAll $todo $open
+    Refresh $open } finally { foreach($s in $open.Values){ $s.Close() } } }
+function NewIds([string[]]$spawns){ @($script:List | Where-Object { $_.State -in 'on','part' } | ForEach-Object { if($_.Spawn -in $spawns -and $_.Newer){ $_.Newer.Id }else{ $_.Id } }) } # what is on now, with the newer version of these cars
+function WriteAll($todo,$open){
+  if(!$todo.Count){ return }; $busy=Join-Path (DataFolder) 'busy.txt'; foreach($t in $todo){ $t.Before=ReadGame $t.Part $open }; [IO.File]::WriteAllText($busy,'A change is running, or it stopped halfway. Open the app and click Restore.')
+  try{ foreach($t in $todo){ $s=$open[$t.Part.F]; $s.Position=$t.Part.At; $s.Write($t.Data,0,$t.Part.Size) }; foreach($s in $open.Values){ $s.Flush($true) }
+    foreach($t in $todo){ if((Hash (ReadGame $t.Part $open)) -ne $t.End){ throw 'The written data does not match.' } } }
+  catch{ $e=$_.Exception.Message; foreach($t in $todo){ $s=$open[$t.Part.F]; $s.Position=$t.Part.At; $s.Write($t.Before,0,$t.Part.Size) }; foreach($s in $open.Values){ $s.Flush($true) }; [IO.File]::Delete($busy); throw "Writing failed, everything was put back as it was. $e" }
+  [IO.File]::Delete($busy) }
+function Restore{ # after a change that stopped halfway: put back every original from the backups
+  if(GameRuns){ throw 'Close the game and the launcher first. Nothing was changed.' }; CheckVersion; $open=OpenGame $true
+  try{ Refresh $open; $seen=@{}; $todo=New-Object Collections.ArrayList
+    foreach($c in $script:AllCars){ $b=BackupFile $c; if(!(Test-Path -LiteralPath $b)){ continue }; $at=0; foreach($p in $c.Parts){ if(!$seen[$p.Key] -and $script:Now[$p.Key] -ne $p.Old){ $d=if(Loose $p){ try{ ,(Part $b $at $p.Size $p.Old) }catch{ $null } }else{ ,(Part $b $at $p.Size $p.Old) }; if($null -ne $d){ $null=$todo.Add(@{Part=$p;Data=$d}); $seen[$p.Key]=1 } }else{ $seen[$p.Key]=1 }; $at+=$p.Size } }
+    foreach($t in $todo){ $s=$open[$t.Part.F]; $s.Position=$t.Part.At; $s.Write($t.Data,0,$t.Part.Size) }; foreach($s in $open.Values){ $s.Flush($true) }
+    foreach($t in $todo){ if((Hash (ReadGame $t.Part $open)) -ne $t.Part.Old){ throw 'The written data does not match. Click Restore again.' } }
+    [IO.File]::Delete((Join-Path (DataFolder) 'busy.txt')); Refresh $open } finally { foreach($s in $open.Values){ $s.Close() } } }
+# Uninstall with the old folder of a car: the folder with "1 Install" and "backup" in it. Every original in that backup is checked before anything is written.
+function OldCar($dir){ # finds the car and its backup in the folder that was picked
+  $dir=$dir.TrimEnd('\'); $l=@($dir); if((Split-Path $dir -Leaf) -in 'backup','files'){ $l+=Split-Path $dir -Parent }; $l+=@(Get-ChildItem -LiteralPath $dir -Directory | ForEach-Object FullName)
+  $m=@($l | Where-Object { Test-Path -LiteralPath (Join-Path $_ 'backup\originals.dat') }); if(!$m){ throw 'There is no backup in this folder. Pick the folder where you clicked "1 Install" for this car: it has a "backup" folder in it. Nothing was changed.' }
+  if($m.Count -gt 1){ throw 'There is more than one car in this folder. Pick the folder of one car. Nothing was changed.' }
+  $f=Join-Path $m[0] 'files\car.dat'; if(!(Test-Path -LiteralPath $f)){ throw 'The file "files\car.dat" is missing in this folder, so the app does not know which car the backup is for. Nothing was changed.' }
+  $c=ReadCar $f; $size=[long]12; foreach($p in $c.Parts){ $size+=$p.Size }; $b=Join-Path $m[0] 'backup\originals.dat'; $s=[IO.File]::OpenRead($b)
+  try{ $h=New-Object byte[] 12; $null=$s.Read($h,0,12); if($s.Length -ne $size -or [Text.Encoding]::ASCII.GetString($h,0,8) -ne 'AUTOBAK1' -or [BitConverter]::ToInt32($h,8) -ne $c.Parts.Count){ throw "The backup in this folder does not belong to this version of the $($c.Name). Nothing was changed." } } finally { $s.Close() }
+  [pscustomobject]@{Car=$c;Backup=$b;Folder=$m[0]} }
+function Uninstall($old){
+  if(GameRuns){ throw 'Close the game and the launcher first. Nothing was changed.' }; CheckVersion; if(Halfway){ throw 'The last change stopped halfway. Click Restore first.' }; $c=$old.Car; $script:Hint=''
+  $open=OpenGame $true
+  try{ Refresh $open; $rest=@($script:AllCars | Where-Object { $_.State -in 'on','part' -and $_.Spawn -ne $c.Spawn }); $todo=New-Object Collections.ArrayList; $at=[long]12; $mine=@{}; $kept=0
+    foreach($p in $c.Parts){ $mine[$p.Key]=1; $d=$null; try{ $d=Part $old.Backup $at $p.Size $p.Old }catch{ if(!(Loose $p)){ throw 'The backup in this folder is damaged. Nothing was changed.' } }; $at+=$p.Size; $h=Hash (ReadGame $p $open); $end=$p.Old
+      foreach($o in $rest){ foreach($q in $o.Parts){ if($q.Key -eq $p.Key){ $end=$q.New; $d=Part $o.File $q.Pos $q.Size $q.New } } } # another car that is on uses this part too: that car keeps it
+      if($h -eq $end){ continue }; $known=$h -eq $p.New -or $h -eq $p.Old -or $script:Ours[$p.Key+$h]
+      if((Loose $p) -and (!$known -or $null -eq $d)){ $kept++; continue }; $null=$todo.Add(@{Part=$p;End=$end;Data=$d}) }
+    # parts that only another version of this car changed
+    foreach($v in $script:AllCars){ if($v.Spawn -ne $c.Spawn){ continue }; foreach($p in $v.Parts){ if($mine[$p.Key]){ continue }; $mine[$p.Key]=1; if($script:Now[$p.Key] -eq $p.Old -or (Loose $p)){ continue }; $d=Original $p $open; if($null -eq $d){ throw "Another version of the $($c.Name) is in your game. Pick the folder you installed that version from. Nothing was changed." }; $null=$todo.Add(@{Part=$p;End=$p.Old;Data=$d}) } }
+    if($todo.Count){ try{ $null=AddCar $old.Folder }catch{ if($_.Exception.Message -notlike '*already in the list*'){ throw } }; OldBackup $c '' $old.Backup } # the app keeps the checked backup, so Restore works if your PC turns off now
+    WriteAll $todo $open; Refresh $open
+    $script:Hint=if($todo.Count){ "Done: the original $($c.Auto) is back. $($todo.Count) parts were put back and checked." }else{ "The $($c.Name) was not in your game any more. There was nothing to put back." }
+    if($kept){ $script:Hint+=' Another mod changed the light dots, so that part was left alone.' } } finally { foreach($s in $open.Values){ $s.Close() } } }
+function KeepCar($c){ $d=Join-Path (DataFolder) "cars\$($c.Id)"; if(Test-Path -LiteralPath (Join-Path $d 'car.dat')){ return }; $null=[IO.Directory]::CreateDirectory($d); foreach($n in 'preview.jpg','info.txt','car.dat'){ $f=Join-Path $c.Folder $n; if(Test-Path -LiteralPath $f){ [IO.File]::Copy($f,(Join-Path $d $n),$true) } } }
+function AddCar($f){ # a zip or folder made by hazey; only the car, the photo and the credits are taken out of it
+  CheckVersion; $tmp=Join-Path (DataFolder) 'new'; if(Test-Path -LiteralPath $tmp){ [IO.Directory]::Delete($tmp,$true) }; $null=[IO.Directory]::CreateDirectory($tmp)
+  try{
+    Add-Type -AssemblyName System.IO.Compression.FileSystem
+    if([IO.Path]::GetExtension($f) -eq '.zip'){ try{ $z=[IO.Compression.ZipFile]::OpenRead($f) }catch{ throw 'This zip is damaged or not a real zip. Download it again.' }; try{ $e=@($z.Entries | Where-Object { $_.Name -eq 'car.dat' }); if($e.Count -ne 1){ throw 'There is no car for this app in this zip, or more than one.' }; [IO.Compression.ZipFileExtensions]::ExtractToFile($e[0],(Join-Path $tmp 'car.dat'))
+        foreach($n in 'preview.jpg','README.txt'){ $x=$z.Entries | Where-Object { $_.FullName -eq ($e[0].FullName -replace '(files[\\/])?car\.dat$','')+$n } | Select-Object -First 1; if($x){ [IO.Compression.ZipFileExtensions]::ExtractToFile($x,(Join-Path $tmp $n)) } } } finally { $z.Dispose() } }
+    else{ $x=@($f,(Join-Path $f 'files')) | Where-Object { Test-Path -LiteralPath (Join-Path $_ 'car.dat') } | Select-Object -First 1; if(!$x){ throw 'There is no car in this folder.' }; [IO.File]::Copy((Join-Path $x 'car.dat'),(Join-Path $tmp 'car.dat')); foreach($n in 'preview.jpg','README.txt'){ if(Test-Path -LiteralPath (Join-Path $f $n)){ [IO.File]::Copy((Join-Path $f $n),(Join-Path $tmp $n)) } } }
+    $r=Join-Path $tmp 'README.txt'; if(Test-Path -LiteralPath $r){ $t=[IO.File]::ReadAllText($r); $i=$t.IndexOf("`nCREDITS"); if($i -ge 0){ [IO.File]::WriteAllText((Join-Path $tmp 'info.txt'),$t.Substring($i+1).Trim()) }; [IO.File]::Delete($r) }
+    $c=ReadCar (Join-Path $tmp 'car.dat'); if($script:AllCars | Where-Object { $_.Id -eq $c.Id }){ throw "$($c.Name) is already in the list." }; $c.Folder=$tmp; KeepCar $c; $c.Name } finally { [IO.Directory]::Delete($tmp,$true) } }
+
+if(Test-Path -LiteralPath $note){ $g=[IO.File]::ReadAllText($note).Trim(); if($g -and (IsGame $g)){ $script:Game=$g } }
+if($Do -ne 'Window'){ # the same without a window
+  try{ if($GameFolder){ SetGame $GameFolder }; Refresh $null
+    if($Do -eq 'Set'){ $ids=@(foreach($n in $Cars){ $c=$script:List | Where-Object { $_.Spawn -eq $n }; if(!$c){ throw "Unknown car: $n" }; $c.Id }); Change $ids }elseif($Do -eq 'Update'){ Change (NewIds $Cars) }elseif($Do -eq 'Uninstall'){ Uninstall (OldCar $File) }elseif($Do -eq 'Restore'){ Restore }elseif($Do -eq 'Add'){ $null=AddCar $File; Refresh $null }elseif($Do -eq 'OldBackup'){ $c=$script:List | Where-Object { $_.Spawn -eq $Cars[0] }; if(!$c){ throw 'Unknown car.' }; OldBackup $c $File; Refresh $null }
+    if($script:Hint){ "NOTE $($script:Hint)" }
+    foreach($x in $script:Skipped){ "Skipped $x" }; 'OK '+(($script:List | ForEach-Object { "$($_.Spawn)=$($_.State)" }) -join ' ')+$(if(Halfway){' HALFWAY'}); exit 0 }catch{ "ERROR $($_.Exception.Message)"; exit 1 } }
+. (Join-Path $here 'window.ps1')
