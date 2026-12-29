@@ -33,6 +33,7 @@ More help is in [README.txt](README.txt).
 | Audi RS6 Avant GT | 0.4 (early version) | Albany V-STR | `vstr` | [Download (22 MB)](https://github.com/RandomNoob402/Hazey-Car-Loader/raw/main/cars/Audi%20RS6%20Avant%20GT%20%28by%20hazey%29.zip) |
 | BMW M3 CS Touring | 1.3 | Jugular | `jugular` | [Download (22 MB)](https://github.com/RandomNoob402/Hazey-Car-Loader/raw/main/cars/BMW%20M3%20CS%20Touring%20%28by%20hazey%29.zip) |
 | BMW M5 E39 | 1.2 | Karin Feroci | `feroci` | [Download (19 MB)](https://github.com/RandomNoob402/Hazey-Car-Loader/raw/main/cars/BMW%20M5%20E39%20%28by%20hazey%29.zip) |
+| Mercedes-AMG GT Black Series | 0.1 (early version) | Bravado Banshee | `banshee` | [Download (18 MB)](https://github.com/RandomNoob402/Hazey-Car-Loader/raw/main/cars/Mercedes-AMG%20GT%20Black%20Series%20%28by%20hazey%29.zip) |
 | Mercedes-AMG S65 W222 | 1.3 | Benefactor Schafter V12 | `schafter3` | [Download (21 MB)](https://github.com/RandomNoob402/Hazey-Car-Loader/raw/main/cars/Mercedes-AMG%20S65%20W222%20%28by%20hazey%29.zip) |
 | Porsche 911 GT3 RS | 1.3 | Pfister Comet S2 | `comet7` | [Download (18 MB)](https://github.com/RandomNoob402/Hazey-Car-Loader/raw/main/cars/Porsche%20911%20GT3%20RS%20%28by%20hazey%29.zip) |
 | Volkswagen Golf R | 1.4 | Declasse Akane | `akane` | [Download (18 MB)](https://github.com/RandomNoob402/Hazey-Car-Loader/raw/main/cars/Volkswagen%20Golf%20R%20%28by%20hazey%29.zip) |
