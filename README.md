@@ -19,7 +19,7 @@ The loader and all my cars are on this page. Download only the cars you want.
 1. Download [Hazey Car Loader](https://github.com/RandomNoob402/Hazey-Car-Loader/raw/main/Hazey%20Car%20Loader%20%28by%20hazey%29.zip) and unzip it
 2. Download the cars you want from the list below and put the zips in the `cars` folder, no need to unzip them
 3. Close the game and the launcher
-4. Open `Hazey Car Loader.cmd` and pick your game folder (the one with `levels.rpf`)
+4. Open `Hazey Car Loader.cmd`, click "Game folder...", open the folder of the game (not of your launcher) and pick the file `levels.rpf`
 5. Click OFF next to a car to turn it on
 
 More help is in [README.txt](README.txt).

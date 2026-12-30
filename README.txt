@@ -1,4 +1,4 @@
-HAZEY CAR LOADER 1.3
+HAZEY CAR LOADER 1.4
 Made by hazey
 
 Turn my cars on and off in the game with one click. For PC, game version 1.0.2.1.
@@ -8,7 +8,7 @@ HOW TO USE
 2. Download the cars you want from my page and put their zips in the "cars" folder. Do not unzip them.
 3. Close the game and the launcher.
 4. Double-click "Hazey Car Loader.cmd".
-5. Pick your game folder (the one that contains levels.rpf). You only do this once.
+5. Click "Game folder...", open the folder of the game (not of your launcher) and pick the file levels.rpf. You only do this once.
 6. Click OFF next to a car to turn it on. Click ON to turn it off again.
 
 CARS THAT WORK WITH IT
@@ -19,7 +19,7 @@ CARS THAT WORK WITH IT
 - Mercedes-AMG S65 W222
 - Porsche 911 GT3 RS
 - Volkswagen Golf R
-All seven can be on at the same time. The app shows which car each one replaces, and its spawn name.
+The app shows which car each one replaces, and its spawn name.
 
 ADD ANOTHER CAR
 Put its zip in the "cars" folder and open the app again, or click "+ Add car" and pick the zip.
@@ -48,8 +48,11 @@ YOUR FILES ARE SAFE
 - It does not use the internet. There is no .exe: you can read all the code in the "files" folder with Notepad.
 - If your PC turns off during a change, open the app again and click Restore.
 
+STANDALONE CARS (ADD-ON)
+Those need my other app, Hazey Standalone Loader: https://github.com/RandomNoob402/Hazey-Standalone-Cars
+
 GOOD TO KNOW
-- The cars are built and driven on LARP. Not tested on VODKA yet.
+- The cars work on VODKA and LARP. I build and test on LARP myself.
 - Every copy of the replaced car in the city changes too.
 - Turn all cars off before you update the game or go online.
 - If another mod changed the same car, the app says so and leaves it alone.

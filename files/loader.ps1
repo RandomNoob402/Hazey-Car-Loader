@@ -1,4 +1,4 @@
-﻿# Hazey Car Loader 1.3, made by hazey. Turns cars on and off in game version 1.0.2.1.
+﻿# Hazey Car Loader 1.4, made by hazey. Turns cars on and off in game version 1.0.2.1.
 # It only changes files in your game folder: three game files, plus its own folder "Hazey Car Loader data" for the backup.
 # Outside of that it only reads the cars you give it the old car folder you pick to uninstall, and the backup in folders named after those cars next to the app, and it remembers your game folder in game-folder.txt next to this script.
 # It does not use the internet.
@@ -11,10 +11,28 @@ $lights=74051023232,73902762624,73902819280,74050979856,72323080192,72477467168 
 function Hash([byte[]]$b){ [BitConverter]::ToString($sha.ComputeHash($b)) }
 
 # ---- game folder
-function IsGame($p){ (Test-Path -LiteralPath (Join-Path $p $names[0])) -and (Test-Path -LiteralPath (Join-Path $p $names[1])) }
+function IsGame($p){ try{ [IO.File]::Exists([IO.Path]::Combine($p,$names[0])) -and [IO.File]::Exists([IO.Path]::Combine($p,$names[1])) }catch{ $false } }
+# The folder you pick may also be the one above the game, one inside it, or your launcher's folder: the game is looked for from there. This only reads.
+function FindGame($p){
+  $p=[IO.Path]::GetFullPath($p); if([IO.File]::Exists($p)){ $p=[IO.Path]::GetDirectoryName($p) }; if(IsGame $p){ return $p }
+  $up=$p; for($i=0;$i -lt 3;$i++){ $up=[IO.Path]::GetDirectoryName($up); if(!$up){ break }; if(IsGame $up){ return $up } }
+  foreach($d in $p,[IO.Path]::GetDirectoryName($p)){ if(!$d){ continue } # launchers write the game folder down in one of these
+    foreach($f in 'game-dir.txt','lmb.toml'){ $t=[IO.Path]::Combine($d,$f); if(![IO.File]::Exists($t)){ continue }; try{ $x=[IO.File]::ReadAllText($t) }catch{ continue }
+      if($f -eq 'lmb.toml'){ if($x -notmatch '(?m)^\s*game_dir\s*=\s*(''([^''\r\n]+)''|"([^"\r\n]+)")'){ continue }; $x=if($Matches[2]){ $Matches[2] }else{ $Matches[3].Replace('\\','\') } }
+      $x=$x.Trim().Trim('"'); if(!$x){ continue }; foreach($g in $x,"$x\game",$(try{ [IO.Path]::GetDirectoryName($x) }catch{})){ if($g -and (IsGame $g)){ return $g } } } }
+  $look=@($p); $seen=0
+  for($deep=0;$deep -lt 3 -and $look;$deep++){ $next=New-Object Collections.Generic.List[string]
+    foreach($d in $look){ try{ $sub=[IO.Directory]::GetDirectories($d) }catch{ continue }
+      foreach($x in $sub){ if(++$seen -gt 4000){ break }; try{ if([IO.File]::GetAttributes($x) -band [IO.FileAttributes]::ReparsePoint){ continue } }catch{ continue }; $next.Add($x) } }
+    $hit=@($next | Where-Object { IsGame $_ })
+    if($hit.Count -gt 1){ throw "There is more than one game in this folder. Pick the one you play:`n`n$($hit -join "`n")" }
+    if($hit){ return $hit[0] }; $look=$next.ToArray() }
+  $launcher=@('larp.exe','vodka.exe','larp-launcher.exe' | Where-Object { [IO.File]::Exists([IO.Path]::Combine($p,$_)) }).Count
+  $up=[IO.Path]::GetDirectoryName($p); if($launcher -and $up){ $hit=@(try{ [IO.Directory]::GetDirectories($up) }catch{}) | Where-Object { IsGame $_ }; if(@($hit).Count -eq 1){ return @($hit)[0] } } # the game next to the launcher
+  $what=if($launcher){ 'This looks like the folder of your launcher.' }else{ 'The game is not in this folder.' }
+  throw "$what`n`nYou picked: $p`n`nPick the folder that has levels.rpf and packs.rpf in it. Can't find it? Search for levels.rpf in Windows Explorer." }
 function SetGame($p){
-  $g=@($p,(Join-Path $p 'game')) | Where-Object { IsGame $_ } | Select-Object -First 1
-  if(!$g){ throw 'There is no levels.rpf and packs.rpf in this folder. Pick your game folder.' }
+  $g=FindGame $p
   $script:Game=[IO.Path]::GetFullPath($g).TrimEnd('\'); CheckVersion; [IO.File]::WriteAllText($note,$script:Game) }
 function NoLink($p){ if((Test-Path -LiteralPath $p) -and ([IO.File]::GetAttributes($p) -band [IO.FileAttributes]::ReparsePoint)){ throw "This is a link to another place, so it is not touched: $p" } }
 function CheckVersion{ if(!$script:Game){ throw 'Pick your game folder first.' }; if(!(IsGame $script:Game)){ throw "The game folder is not there any more: $($script:Game)" }
@@ -161,7 +179,7 @@ function AddCar($f){ # a zip or folder made by hazey; only the car, the photo an
   CheckVersion; $tmp=Join-Path (DataFolder) 'new'; if(Test-Path -LiteralPath $tmp){ [IO.Directory]::Delete($tmp,$true) }; $null=[IO.Directory]::CreateDirectory($tmp)
   try{
     Add-Type -AssemblyName System.IO.Compression.FileSystem
-    if([IO.Path]::GetExtension($f) -eq '.zip'){ try{ $z=[IO.Compression.ZipFile]::OpenRead($f) }catch{ throw 'This zip is damaged or not a real zip. Download it again.' }; try{ $e=@($z.Entries | Where-Object { $_.Name -eq 'car.dat' }); if($e.Count -ne 1){ throw 'There is no car for this app in this zip, or more than one.' }; [IO.Compression.ZipFileExtensions]::ExtractToFile($e[0],(Join-Path $tmp 'car.dat'))
+    if([IO.Path]::GetExtension($f) -eq '.zip'){ try{ $z=[IO.Compression.ZipFile]::OpenRead($f) }catch{ throw 'This zip is damaged or not a real zip. Download it again.' }; try{ $e=@($z.Entries | Where-Object { $_.Name -eq 'car.dat' }); if(@($z.Entries | Where-Object Name -eq 's21car.json')){ throw 'This is a standalone car. Use it with the other app: Hazey Standalone Loader.' }; if($e.Count -ne 1){ throw 'There is no car for this app in this zip, or more than one.' }; [IO.Compression.ZipFileExtensions]::ExtractToFile($e[0],(Join-Path $tmp 'car.dat'))
         foreach($n in 'preview.jpg','README.txt'){ $x=$z.Entries | Where-Object { $_.FullName -eq ($e[0].FullName -replace '(files[\\/])?car\.dat$','')+$n } | Select-Object -First 1; if($x){ [IO.Compression.ZipFileExtensions]::ExtractToFile($x,(Join-Path $tmp $n)) } } } finally { $z.Dispose() } }
     else{ $x=@($f,(Join-Path $f 'files')) | Where-Object { Test-Path -LiteralPath (Join-Path $_ 'car.dat') } | Select-Object -First 1; if(!$x){ throw 'There is no car in this folder.' }; [IO.File]::Copy((Join-Path $x 'car.dat'),(Join-Path $tmp 'car.dat')); foreach($n in 'preview.jpg','README.txt'){ if(Test-Path -LiteralPath (Join-Path $f $n)){ [IO.File]::Copy((Join-Path $f $n),(Join-Path $tmp $n)) } } }
     $r=Join-Path $tmp 'README.txt'; if(Test-Path -LiteralPath $r){ $t=[IO.File]::ReadAllText($r); $i=$t.IndexOf("`nCREDITS"); if($i -ge 0){ [IO.File]::WriteAllText((Join-Path $tmp 'info.txt'),$t.Substring($i+1).Trim()) }; [IO.File]::Delete($r) }
