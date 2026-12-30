@@ -1,4 +1,4 @@
-﻿# Hazey Car Loader 1.4, made by hazey. Turns cars on and off in game version 1.0.2.1.
+﻿# Hazey Car Loader 1.5, made by hazey. Turns cars on and off in game version 1.0.2.1.
 # It only changes files in your game folder: three game files, plus its own folder "Hazey Car Loader data" for the backup.
 # Outside of that it only reads the cars you give it the old car folder you pick to uninstall, and the backup in folders named after those cars next to the app, and it remembers your game folder in game-folder.txt next to this script.
 # It does not use the internet.
@@ -37,9 +37,9 @@ function SetGame($p){
 function NoLink($p){ if((Test-Path -LiteralPath $p) -and ([IO.File]::GetAttributes($p) -band [IO.FileAttributes]::ReparsePoint)){ throw "This is a link to another place, so it is not touched: $p" } }
 function CheckVersion{ if(!$script:Game){ throw 'Pick your game folder first.' }; if(!(IsGame $script:Game)){ throw "The game folder is not there any more: $($script:Game)" }
   for($i=0;$i -lt 3;$i++){ $f=Join-Path $script:Game $names[$i]; NoLink $f; if(!(Test-Path -LiteralPath $f) -or (Get-Item -LiteralPath $f).Length -ne $sizes[$i]){ throw 'Your game files are not version 1.0.2.1. These cars only work with that version. Nothing was changed.' } } }
-function DataFolder{ $d=Join-Path $script:Game 'Hazey Car Loader data'; NoLink $d; if(!(Test-Path -LiteralPath $d)){ try{ $null=[IO.Directory]::CreateDirectory($d) }catch{ throw 'Windows does not allow changes in your game folder. Right-click "Hazey Car Loader.cmd" and choose Run as administrator.' } }; $d }
+function DataFolder{ $d=Join-Path $script:Game 'Hazey Car Loader data'; NoLink $d; if(!(Test-Path -LiteralPath $d)){ try{ $null=[IO.Directory]::CreateDirectory($d) }catch{ throw (Denied $script:Game) } }; $d }
 function Halfway{ $script:Game -and (Test-Path -LiteralPath (Join-Path $script:Game 'Hazey Car Loader data\busy.txt')) }
-function GameRuns{ [bool](Get-Process -Name loserways,vodka,larp,game_scarlett_master -ErrorAction SilentlyContinue) }
+function GameRuns{ [bool](Get-Process -Name loserways,vodka,larp,game_scarlett_master,tequila* -ErrorAction SilentlyContinue) }
 
 # ---- cars
 function ReadCar($f){
@@ -62,9 +62,17 @@ function ReadShared{ # blocks that two cars share, already combined (light dots 
 $script:Shared=@(ReadShared); $script:Known=@{}
 function Loose($p){ $p.F -eq 0 -and $p.At -in $lights }
 function ReadGame($part,$open){ $s=$open[$part.F]; $b=New-Object byte[] $part.Size; $s.Position=$part.At; $n=0; while($n -lt $part.Size){ $k=$s.Read($b,$n,$part.Size-$n); if($k -le 0){ throw 'Could not read the whole game file.' }; $n+=$k }; ,$b }
+# Why Windows says no, and what helps. Running as administrator does not help when the file itself may not be changed.
+function Denied($p){
+  $me=New-Object Security.Principal.WindowsPrincipal([Security.Principal.WindowsIdentity]::GetCurrent())
+  if(!$me.IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)){ return "Windows does not allow changes in $p. Right-click `"Hazey Car Loader.cmd`" and choose Run as administrator." }
+  "Windows does not allow changes in $p. You already run this app as administrator, so the file itself is locked. Right-click it, choose Properties, untick Read-only, and look at the Security tab: your account needs Modify. If that is right, a protection program stops the change: its history shows it."
+}
+# A game file marked Read-only cannot be changed, also not by an administrator: that mark is taken off when you turn a car on or off.
+function Unlock($f){ $a=[IO.File]::GetAttributes($f); if($a -band [IO.FileAttributes]::ReadOnly){ [IO.File]::SetAttributes($f,($a -bxor [IO.FileAttributes]::ReadOnly)) } }
 function OpenGame([bool]$write){
-  $open=@{}; try{ for($i=0;$i -lt 3;$i++){ $f=Join-Path $script:Game $names[$i]; $open[$i]=if($write){ [IO.File]::Open($f,'Open','ReadWrite','None') }else{ [IO.File]::Open($f,'Open','Read','ReadWrite') } }; $open }
-  catch{ foreach($s in $open.Values){ $s.Close() }; if($_.Exception.GetBaseException() -is [UnauthorizedAccessException]){ throw 'Windows does not allow changes in your game folder. Right-click "Hazey Car Loader.cmd" and choose Run as administrator.' }; throw 'A game file is still in use. Close the game and the launcher completely.' } }
+  $open=@{}; try{ for($i=0;$i -lt 3;$i++){ $f=Join-Path $script:Game $names[$i]; if($write){ Unlock $f }; $open[$i]=if($write){ [IO.File]::Open($f,'Open','ReadWrite','None') }else{ [IO.File]::Open($f,'Open','Read','ReadWrite') } }; $open }
+  catch{ foreach($s in $open.Values){ $s.Close() }; if($_.Exception.GetBaseException() -is [UnauthorizedAccessException]){ throw (Denied $f) }; throw 'A game file is still in use. Close the game and the launcher completely.' } }
 # Cars that someone put in the "cars" folder, as a zip or unzipped. Each one is copied once to the app's own folder in the game folder.
 function ImportCars{
   $script:Bad=@(); $dir=Join-Path $top 'cars'; if(!$script:Game -or !(Test-Path -LiteralPath $dir)){ return }

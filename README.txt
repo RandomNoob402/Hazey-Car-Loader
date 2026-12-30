@@ -1,4 +1,4 @@
-HAZEY CAR LOADER 1.4
+HAZEY CAR LOADER 1.5
 Made by hazey
 
 Turn my cars on and off in the game with one click. For PC, game version 1.0.2.1.
@@ -57,7 +57,7 @@ GOOD TO KNOW
 - Turn all cars off before you update the game or go online.
 - If another mod changed the same car, the app says so and leaves it alone.
 - If another mod only changed the light dots, the car still works. You may see a few loose dots near the lamps.
-- If Windows does not allow changes, right-click "Hazey Car Loader.cmd" and choose Run as administrator.
+- If Windows does not allow changes, right-click "Hazey Car Loader.cmd" and choose Run as administrator. If a game file is marked Read-only, the app takes that mark off by itself when you turn a car on or off.
 
 CREDITS
 App by hazey. The credits of each car model are behind "Credits" next to the car.
