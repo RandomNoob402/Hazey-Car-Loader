@@ -2,6 +2,16 @@
 
 Turn my cars on and off with one click. For PC, game version 1.0.2.1.
 
+## Hazey Car Loader 2.0 Preview
+
+**[Download the combined loader (799 KB)](https://github.com/RandomNoob402/Hazey-Car-Loader/raw/main/preview-2.0/Hazey%20Car%20Loader%202.0%20Preview.zip)** · [Screenshot](preview-2.0/window.png) · [Setup](preview-2.0/README.txt) · [Sound pack format](preview-2.0/SOUND.txt)
+
+Manage replacers and [standalone cars](https://github.com/RandomNoob402/Hazey-Standalone-Cars) in one window. Put both types of zip in the cars folder. Replacers change game files. Standalone cars use the launcher's mods folder.
+
+For offline single player on game version 1.0.2.1. Tested with simulated LARP and VODKA folders only. In-game testing is still needed. Custom audio requires compatible VISE. Lift-off pops are experimental. Back up your save and use a test installation first.
+
+## Hazey Car Loader 1.5
+
 ![Hazey Car Loader](screenshot.png)
 
 The loader and all my cars are on this page. Download only the cars you want.
