@@ -35,12 +35,15 @@ More help is in [README.txt](README.txt).
 | BMW M5 E39 | 1.2 | Karin Feroci | `feroci` | [Download (19 MB)](https://github.com/RandomNoob402/Hazey-Car-Loader/raw/main/cars/BMW%20M5%20E39%20%28by%20hazey%29.zip) |
 | Mercedes-AMG GT Black Series | 0.1 (early version) | Bravado Banshee | `banshee` | [Download (18 MB)](https://github.com/RandomNoob402/Hazey-Car-Loader/raw/main/cars/Mercedes-AMG%20GT%20Black%20Series%20%28by%20hazey%29.zip) |
 | Mercedes-AMG S65 W222 | 1.3 | Benefactor Schafter V12 | `schafter3` | [Download (21 MB)](https://github.com/RandomNoob402/Hazey-Car-Loader/raw/main/cars/Mercedes-AMG%20S65%20W222%20%28by%20hazey%29.zip) |
+| Mercedes-AMG S65 W222 **MET SOUND** | 1.3 + V12 / DSG | Benefactor Schafter V12 | `schafter3` | [Download (23 MB)](https://github.com/RandomNoob402/Hazey-Car-Loader/raw/main/cars/Mercedes-AMG%20S65%20W222%20-%20MET%20SOUND%20%28by%20hazey%29.zip) |
 | Porsche 911 GT3 RS | 1.3 | Pfister Comet S2 | `comet7` | [Download (18 MB)](https://github.com/RandomNoob402/Hazey-Car-Loader/raw/main/cars/Porsche%20911%20GT3%20RS%20%28by%20hazey%29.zip) |
 | Volkswagen Golf R | 1.4 | Declasse Akane | `akane` | [Download (18 MB)](https://github.com/RandomNoob402/Hazey-Car-Loader/raw/main/cars/Volkswagen%20Golf%20R%20%28by%20hazey%29.zip) |
 
 The Hazey Car Loader only works with cars made by hazey. The credits of the 3D models are in the README inside each zip.
 
 Using Real Florida Overhaul? Untick "Car badges" in its installer (Customize parts), otherwise it overwrites the S65, M5, RS5, RS7-R and M3 Touring.
+
+**S65 MET SOUND** includes the S600 V12 sound and Golf R DSG shifts. Choose one S65 download. For audio, extract the zip and follow `0 START - MET SOUND.txt`. The sound requires VISE and separate installation. Shift timing is estimated. In-game audio is untested.
 
 ## Standalone cars
 
