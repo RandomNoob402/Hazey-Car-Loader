@@ -2,24 +2,11 @@
 
 Turn my cars on and off with one click. For PC, game version 1.0.2.1.
 
-## Hazey Car Loader 2.0 Preview 3
+## New: Hazey Car Loader 2.0
 
-**[Download the combined loader (806 KB)](https://github.com/RandomNoob402/Hazey-Car-Loader/raw/main/preview-2.0/Hazey%20Car%20Loader%202.0%20Preview%203.zip)** · [Screenshot](preview-2.0/window.png) · [Setup](preview-2.0/README.txt) · [Sound pack format](preview-2.0/SOUND.txt) · [Read the code](preview-2.0/code) · [First Preview](https://github.com/RandomNoob402/Hazey-Car-Loader/raw/main/preview-2.0/Hazey%20Car%20Loader%202.0%20Preview.zip)
+One app for replacement cars, standalone cars and cars made for VISE. **[Go to Hazey Car Loader 2.0](https://github.com/RandomNoob402/Hazey-Car-Loader-2.0)**
 
-Manage replacers, [standalone cars](https://github.com/RandomNoob402/Hazey-Standalone-Cars) and cars made for VISE in one window. Drop a car in the window or put it in the cars folder. Replacers change game files. Standalone cars use the launcher's mods folder.
-
-New in Preview 3:
-
-- Find your game by clicking `levels.rpf` or by opening its folder. You do this once for all cars
-- Takes zips, unpacked folders, zips inside a zip, and .rar or .7z (7-Zip may be needed)
-- New VISE cars tab for mods with a `mods/stream` folder or a VISE package. Programs in a mod are never installed
-- Reads some replacement cars that come with their own installer, without running that installer
-- Builds up to 50 standalone cars together. A damaged car is left out, the others still load
-- Warns when another mod covers your car, and tells you which file it is
-- Converts normal WAV files for custom sound
-- Search box, clearer messages, and fixes for the launcher search, restore, sound and the help report
-
-For offline single player on game version 1.0.2.1. Tested with simulated LARP and VODKA folders only. In-game testing is still needed. Custom audio requires compatible VISE. Lift-off pops are experimental. Back up your save and use a test installation first.
+The older previews are still in [preview-2.0](preview-2.0).
 
 ## Hazey Car Loader 1.5
 
