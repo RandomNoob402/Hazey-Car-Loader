@@ -1,13 +1,15 @@
 HAZEY AUDIO | SCHEMA 1
 
 Use SOUND/ in the car zip next to mods/ for one standalone car or next
-to files/ for a replacement. A single nested audio folder is accepted.
+to files/ for a replacement. mods/<id>/hazey-sound/ works too. A single nested audio folder is accepted.
 Keep the audio together. Only supported files are used. Do not pack
 programs or scripts. Keep the vehicle metadata supplied by the car maker.
 
-Required loops (mono PCM WAV, 16 bit, 48000 Hz, 44-byte header)
+Required loops (best: mono PCM WAV, 16 bit, 48000 Hz)
   idle.wav  low.wav  mid.wav  high.wav
-Maximum 20 seconds each. Loop cleanly. The legacy rpm.txt has four
+Other normal WAV files (stereo, 8/24/32 bit, other rates) are converted
+on import. Shifts and effects that are too long are faded out.
+MP3 and OGG are not supported. Maximum 20 seconds each. Loop cleanly. The legacy rpm.txt has four
 increasing loop RPM values and a higher reference RPM on one line.
 Example
 850,2100,3500,5300,6500
